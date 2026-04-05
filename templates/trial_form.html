@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}新建试模分析 — 模具试模问题分析系统{% endblock %}
+
+{% block content %}
+<h2 style="color:var(--primary);font-size:1.3rem;margin-bottom:1.5rem;">＋ 新建试模分析</h2>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<form method="POST" action="{{ url_for('trial_analyze') }}" id="trial-form">
+<div class="form-layout">
+
+  <!-- ── Left: main content ── -->
+  <div>
+
+    <!-- Section 1: Trial Info -->
+    <div class="card">
+      <div class="card-title">第一步：填写试模基本信息</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;">
+        <div class="form-group">
+          <label class="form-label">试模名称 *</label>
+          <input type="text" name="trial_name" class="form-input" placeholder="如: Cover_A_T1" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">模具编号</label>
+          <input type="text" name="mold_number" class="form-input" placeholder="如: M2024-031">
+        </div>
+        <div class="form-group">
+          <label class="form-label">材料牌号</label>
+          <input type="text" name="material" class="form-input" placeholder="如: ABS GF20">
+        </div>
+        <div class="form-group">
+          <label class="form-label">操作员</label>
+          <input type="text" name="operator" class="form-input" placeholder="姓名">
+        </div>
+        <div class="form-group">
+          <label class="form-label">试模日期</label>
+          <input type="date" name="date" class="form-input" value="{{ today }}">
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Problem Selection -->
+    <div class="card" style="margin-top:1.5rem;">
+      <div class="card-title">第二步：选择发现的问题并评级</div>
+      <p style="font-size:.85rem;color:#7f8c8d;margin-bottom:1.2rem;">
+        勾选每个发现的问题，并对其<strong>严重程度</strong>（1轻微→5严重）、
+        <strong>发生频率</strong>（1偶发→5每次）、
+        <strong>影响程度</strong>（1外观→5功能安全）进行评分。
+      </p>
+
+      {% set cat_colors = {
+        "尺寸": "#1a3a5c",
+        "外观": "#8e44ad",
+        "结构": "#c0392b",
+        "功能": "#16a085",
+        "工艺": "#d35400"
+      } %}
+
+      {% for cat in categories %}
+      {% set problems = grouped[cat] %}
+      <div class="category-section">
+        <button type="button" class="category-toggle" onclick="toggleCat('cat-{{ cat }}')"
+                style="background: {{ cat_colors[cat] }};">
+          <span>{{ cat }}类问题（{{ problems|length }} 项）</span>
+          <span class="cat-badge" id="badge-{{ cat }}">已选 0 项</span>
+        </button>
+        <div class="category-body" id="cat-{{ cat }}">
+          {% for p in problems %}
+          <div class="problem-row" id="row-{{ p.code }}">
+            <div class="problem-header" onclick="toggleProblem('{{ p.code }}')">
+              <input type="checkbox" name="sel_{{ p.code }}" id="chk_{{ p.code }}"
+                     value="1" onchange="onCheck('{{ p.code }}', '{{ cat }}')">
+              <label class="problem-name" for="chk_{{ p.code }}" onclick="event.stopPropagation()">
+                {{ p.name }}
+              </label>
+              <span class="badge badge-cat">{{ cat }}</span>
+              <span class="problem-weight">权重 {{ p.weight }}</span>
+            </div>
+            <div class="sliders-panel" id="sliders-{{ p.code }}">
+              <div class="slider-row">
+                <span class="slider-label">严重程度</span>
+                <input type="range" min="1" max="5" value="3" step="1"
+                       name="sev_{{ p.code }}" id="sev_{{ p.code }}"
+                       oninput="updateSlider(this,'sev_val_{{ p.code }}')"
+                       style="--val:60%">
+                <span class="slider-val" id="sev_val_{{ p.code }}">3</span>
+              </div>
+              <div class="slider-row">
+                <span class="slider-label">发生频率</span>
+                <input type="range" min="1" max="5" value="3" step="1"
+                       name="freq_{{ p.code }}" id="freq_{{ p.code }}"
+                       oninput="updateSlider(this,'freq_val_{{ p.code }}')"
+                       style="--val:60%">
+                <span class="slider-val" id="freq_val_{{ p.code }}">3</span>
+              </div>
+              <div class="slider-row">
+                <span class="slider-label">影响程度</span>
+                <input type="range" min="1" max="5" value="3" step="1"
+                       name="imp_{{ p.code }}" id="imp_{{ p.code }}"
+                       oninput="updateSlider(this,'imp_val_{{ p.code }}')"
+                       style="--val:60%">
+                <span class="slider-val" id="imp_val_{{ p.code }}">3</span>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Submit -->
+    <div class="card" style="margin-top:1.5rem;text-align:center;">
+      <p style="font-size:.85rem;color:#7f8c8d;margin-bottom:1rem;">
+        已选 <strong id="total-count">0</strong> 个问题，点击下方按钮生成分析报告。
+      </p>
+      <button type="submit" class="btn btn-accent" style="font-size:1rem;padding:.7rem 2.5rem;"
+              id="submit-btn" disabled>
+        ⚙ 生成分析报告
+      </button>
+      <a href="{{ url_for('index') }}" class="btn btn-outline" style="margin-left:.75rem;">取消</a>
+    </div>
+
+  </div><!-- end left -->
+
+  <!-- ── Right: Sidebar ── -->
+  <div class="form-sidebar">
+    <div class="sidebar-score-label">实时预估得分</div>
+    <div class="sidebar-score-value" id="live-score">—</div>
+    <div class="sidebar-grade" id="live-grade" style="background:#95a5a6;">—</div>
+    <div class="sidebar-count" id="live-count">尚未选择任何问题</div>
+
+    <hr style="border:none;border-top:1px solid #eee;margin:.5rem 0 1rem;">
+
+    <div style="font-size:.82rem;color:#7f8c8d;margin-bottom:.5rem;font-weight:600;">评分说明</div>
+    {% set grades = [
+      ("<80%",    "优秀", "#27ae60"),
+      ("80~120%", "良好", "#2ecc71"),
+      ("120~160%","一般", "#f39c12"),
+      ("160~200%","较差", "#e67e22"),
+      (">200%",   "严重", "#e74c3c"),
+    ] %}
+    {% for range, label, color in grades %}
+    <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem;">
+      <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ color }};flex-shrink:0;"></span>
+      <span style="font-size:.78rem;"><strong style="color:{{ color }};">{{ label }}</strong> {{ range }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+</div><!-- end form-layout -->
+</form>
+
+<script src="{{ url_for('static', filename='js/form.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}首页 — 模具试模问题分析系统{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<div class="hero">
+  <div style="font-size:3rem;margin-bottom:.5rem;">⚙</div>
+  <h1>模具试模问题分析系统</h1>
+  <p>专业的注塑模具试模质量评估平台 · 30类问题分类 · 智能评分 · 人机料法环根因分析</p>
+  <a href="{{ url_for('trial_new') }}" class="btn btn-accent" style="font-size:1rem;padding:.7rem 2rem;">
+    ＋ 开始新一次试模分析
+  </a>
+</div>
+
+<!-- Feature Cards -->
+<div class="features">
+  <div class="feature-card">
+    <div class="feature-icon">📊</div>
+    <h3>30 类问题分类</h3>
+    <p>涵盖尺寸、外观、结构、功能、工艺五大维度，系统化识别试模缺陷</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">🎯</div>
+    <h3>智能评分模型</h3>
+    <p>综合严重程度、发生频率、影响程度三维评估，输出 50%~300% 精准得分</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">🔍</div>
+    <h3>人机料法环分析</h3>
+    <p>基于鱼骨图原理，自动聚合根因，优先排序最关键改善方向</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">📄</div>
+    <h3>可打印报告</h3>
+    <p>一键生成可打印的专业试模分析报告，附带纠正措施建议清单</p>
+  </div>
+</div>
+
+<!-- Score Guide -->
+<div class="card" style="margin-bottom:1.5rem;">
+  <div class="card-title">评分等级说明</div>
+  <div style="display:flex;flex-wrap:wrap;gap:.75rem;">
+    {% set grades = [
+      ("<80%",    "优秀", "#27ae60", "无或极少问题，可直接量产"),
+      ("80~120%", "良好", "#2ecc71", "轻微问题，少量调整后量产"),
+      ("120~160%","一般", "#f39c12", "中等问题，需系统优化"),
+      ("160~200%","较差", "#e67e22", "较多严重问题，需重大改模"),
+      (">200%",   "严重", "#e74c3c", "结构性缺陷，需停模评审"),
+    ] %}
+    {% for range, label, color, desc in grades %}
+    <div style="flex:1;min-width:160px;background:#f7f9fc;border-radius:8px;padding:.75rem 1rem;border-top:4px solid {{ color }};">
+      <div style="font-size:1.1rem;font-weight:800;color:{{ color }};">{{ range }}</div>
+      <div style="font-weight:700;margin:.2rem 0;color:#2c3e50;">{{ label }}</div>
+      <div style="font-size:.8rem;color:#7f8c8d;">{{ desc }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Recent Analyses -->
+{% if recent %}
+<div class="card">
+  <div class="card-title">最近分析记录</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>试模名称</th>
+          <th>模具编号</th>
+          <th>材料</th>
+          <th>综合得分</th>
+          <th>等级</th>
+          <th>时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in recent %}
+        <tr>
+          <td><strong>{{ a.trial_name }}</strong></td>
+          <td>{{ a.mold_number }}</td>
+          <td>{{ a.material }}</td>
+          <td><strong>{{ a.score }}%</strong></td>
+          <td>
+            <span class="score-pill" style="background:{{ a.grade_color }};">{{ a.grade_zh }}</span>
+          </td>
+          <td style="color:#7f8c8d;font-size:.82rem;">{{ a.created_at }}</td>
+          <td>
+            <a href="{{ url_for('trial_result', id=a.id) }}" class="btn btn-outline btn-sm">查看</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if recent|length >= 1 %}
+  <div style="margin-top:1rem;text-align:right;">
+    <a href="{{ url_for('history') }}" class="btn btn-outline btn-sm">查看全部历史 →</a>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:3rem;">
+  <div style="font-size:3rem;margin-bottom:1rem;">📋</div>
+  <p style="color:#7f8c8d;margin-bottom:1.5rem;">暂无分析记录，开始您的第一次试模分析</p>
+  <a href="{{ url_for('trial_new') }}" class="btn btn-primary">开始分析</a>
+</div>
+{% endif %}
+{% endblock %}

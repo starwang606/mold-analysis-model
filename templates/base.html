@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}模具试模问题分析系统{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="{{ url_for('index') }}" class="nav-brand">
+      <span class="nav-icon">⚙</span>
+      模具试模分析系统
+    </a>
+    <div class="nav-links">
+      <a href="{{ url_for('trial_new') }}" class="nav-link {% if request.endpoint == 'trial_new' %}active{% endif %}">
+        ＋ 新建分析
+      </a>
+      <a href="{{ url_for('history') }}" class="nav-link {% if request.endpoint == 'history' %}active{% endif %}">
+        📋 历史记录
+      </a>
+    </div>
+  </div>
+</nav>
+
+<main class="main-content">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    模具试模问题分析系统 &nbsp;|&nbsp; 基于人机料法环分析框架 &nbsp;|&nbsp; 评分范围 50% ~ 300%
+  </div>
+</footer>
+
+</body>
+</html>

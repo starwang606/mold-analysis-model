@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}分析报告 #{{ r.id }} — {{ r.trial_name }}{% endblock %}
+
+{% block content %}
+
+<!-- ── Block 1: Score Card ─────────────────────────────────────── -->
+<div class="card">
+  <div class="result-header">
+
+    <!-- Gauge -->
+    <div class="gauge-wrap">
+      <div class="gauge-ring"
+           style="--gauge-color:{{ r.grade_color }};
+                  --gauge-pct:{{ r.gauge_pct }}%;">
+        <div class="gauge-inner">
+          <span class="gauge-score">{{ r.score }}%</span>
+          <span class="gauge-unit">综合得分</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Meta -->
+    <div class="result-meta">
+      <h2>{{ r.trial_name }}</h2>
+      <span class="grade-badge" style="background:{{ r.grade_color }};">
+        {{ r.grade_zh }} &nbsp; {{ r.grade_en }}
+      </span>
+      <div class="meta-grid">
+        <div class="meta-item">
+          <div class="meta-key">模具编号</div>
+          <div class="meta-val">{{ r.mold_number }}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-key">材料牌号</div>
+          <div class="meta-val">{{ r.material }}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-key">操作员</div>
+          <div class="meta-val">{{ r.operator }}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-key">试模日期</div>
+          <div class="meta-val">{{ r.date }}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-key">发现问题数</div>
+          <div class="meta-val">{{ r.problem_details | length }} 项</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-key">分析时间</div>
+          <div class="meta-val">{{ r.created_at }}</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Block 2: Category Breakdown ────────────────────────────── -->
+<div class="card">
+  <div class="card-title">各类别得分分布</div>
+  {% set cat_colors_map = {
+    "尺寸": "#1a3a5c",
+    "外观": "#8e44ad",
+    "结构": "#c0392b",
+    "功能": "#16a085",
+    "工艺": "#d35400"
+  } %}
+  <div class="cat-bars">
+    {% for cat in categories %}
+    {% set cs = r.category_scores[cat] %}
+    <div class="cat-bar-row">
+      <span class="cat-bar-label">{{ cat }}类</span>
+      <div class="cat-bar-track">
+        {% if cs.has_problems %}
+        <div class="cat-bar-fill"
+             style="width:{{ cs.pct }}%;background:{{ cat_colors_map[cat] }};"></div>
+        {% else %}
+        <div style="padding:.1rem .5rem;font-size:.72rem;color:#aaa;">无问题</div>
+        {% endif %}
+      </div>
+      <span class="cat-bar-score">
+        {% if cs.has_problems %}{{ cs.score }}%{% else %}—{% endif %}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ── Block 3: Problem Detail Table ──────────────────────────── -->
+<div class="card">
+  <div class="card-title">问题明细（按严重程度排序）</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>问题名称</th>
+          <th>类别</th>
+          <th>权重</th>
+          <th>严重(1-5)</th>
+          <th>频率(1-5)</th>
+          <th>影响(1-5)</th>
+          <th>子得分</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pd in r.problem_details %}
+        {% set row_class = "row-critical" if pd.sub_score > 160
+                      else "row-poor"     if pd.sub_score > 120
+                      else "row-ok"       if pd.sub_score < 80
+                      else "" %}
+        <tr class="{{ row_class }}">
+          <td class="td-center" style="color:#7f8c8d;">{{ loop.index }}</td>
+          <td><strong>{{ pd.name }}</strong></td>
+          <td><span class="badge badge-cat">{{ pd.category }}</span></td>
+          <td class="td-center">{{ pd.weight }}</td>
+          <td class="td-center">
+            <span style="font-weight:700;color:{% if pd.severity>=4 %}#e74c3c{% elif pd.severity>=3 %}#e67e22{% else %}#27ae60{% endif %};">
+              {{ pd.severity }}
+            </span>
+          </td>
+          <td class="td-center">{{ pd.frequency }}</td>
+          <td class="td-center">{{ pd.impact }}</td>
+          <td class="td-center">
+            <strong style="color:{% if pd.sub_score>160 %}#e74c3c{% elif pd.sub_score>120 %}#e67e22{% else %}#27ae60{% endif %};">
+              {{ pd.sub_score }}%
+            </strong>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Block 4: 人机料法环 Root Cause Cards ───────────────────── -->
+<div class="card">
+  <div class="card-title">根因分析 — 人机料法环</div>
+  <div class="cause-grid">
+    {% for dim in dimensions %}
+    {% set color = dim_colors[dim] %}
+    {% set icon  = dim_icons[dim] %}
+    <div class="cause-card">
+      <div class="cause-card-head" style="background:{{ color }};">
+        <span class="cause-dim-char">{{ dim }}</span>
+        <div>
+          <div style="font-size:1.2rem;">{{ icon }}</div>
+          <div class="cause-dim-label">
+            {% if dim == "人" %}人员操作
+            {% elif dim == "机" %}设备模具
+            {% elif dim == "料" %}原材料
+            {% elif dim == "法" %}工艺方法
+            {% elif dim == "环" %}环境因素
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="cause-card-body">
+        {% set causes = r.root_causes[dim] %}
+        {% if causes %}
+          {% for entry in causes[:5] %}
+          <div class="cause-item">
+            <div class="cause-text">{{ entry.cause }}</div>
+            <div class="cause-bar-mini"
+                 style="width:{{ entry.pct }}%;background:{{ color }};opacity:.6;"></div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="cause-empty">该维度无相关根因</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ── Block 5: Top Causes Summary ────────────────────────────── -->
+<div class="card">
+  <div class="card-title">优先根因汇总（Top 3 / 维度）</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;">
+    {% for dim in dimensions %}
+    {% set color = dim_colors[dim] %}
+    {% set tops = r.top_causes[dim] %}
+    <div style="border-radius:8px;border:2px solid {{ color }};padding:1rem;">
+      <div style="font-size:1.1rem;font-weight:800;color:{{ color }};margin-bottom:.5rem;">
+        {{ dim_icons[dim] }} {{ dim }}
+        {% if dim == "人" %}&nbsp;人员
+        {% elif dim == "机" %}&nbsp;设备
+        {% elif dim == "料" %}&nbsp;材料
+        {% elif dim == "法" %}&nbsp;方法
+        {% elif dim == "环" %}&nbsp;环境
+        {% endif %}
+      </div>
+      {% if tops %}
+        {% for t in tops %}
+        <div style="font-size:.82rem;color:#2c3e50;padding:.3rem 0;
+                    border-bottom:1px dashed #eee;line-height:1.4;">
+          {{ loop.index }}. {{ t }}
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="font-size:.82rem;color:#aaa;font-style:italic;">无</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ── Block 6: Corrective Suggestions ────────────────────────── -->
+<div class="card">
+  <div class="card-title">纠正措施建议</div>
+  {% if r.suggestions %}
+  <ul class="suggestions-list">
+    {% for s in r.suggestions %}
+    <li>{{ s }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p style="color:#7f8c8d;font-style:italic;">暂无建议（请确保选择了问题）</p>
+  {% endif %}
+</div>
+
+<!-- ── Actions ─────────────────────────────────────────────────── -->
+<div class="actions-bar">
+  <button onclick="window.print()" class="btn btn-outline">🖨 打印报告</button>
+  <a href="{{ url_for('trial_new') }}" class="btn btn-accent">＋ 新建分析</a>
+  <a href="{{ url_for('index') }}"    class="btn btn-outline">← 返回首页</a>
+  <a href="{{ url_for('history') }}"  class="btn btn-outline">📋 历史记录</a>
+</div>
+
+{% endblock %}

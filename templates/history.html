@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}历史记录 — 模具试模问题分析系统{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+  <h2 style="color:var(--primary);font-size:1.3rem;">📋 历史分析记录（本次会话）</h2>
+  <a href="{{ url_for('trial_new') }}" class="btn btn-accent">＋ 新建分析</a>
+</div>
+
+{% if analyses %}
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:40px;">#</th>
+          <th>试模名称</th>
+          <th>模具编号</th>
+          <th>材料牌号</th>
+          <th>操作员</th>
+          <th>试模日期</th>
+          <th>问题数</th>
+          <th>综合得分</th>
+          <th>等级</th>
+          <th>分析时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in analyses %}
+        <tr>
+          <td class="td-center" style="color:#7f8c8d;">{{ a.id }}</td>
+          <td><strong>{{ a.trial_name }}</strong></td>
+          <td>{{ a.mold_number }}</td>
+          <td>{{ a.material }}</td>
+          <td>{{ a.operator }}</td>
+          <td>{{ a.date }}</td>
+          <td class="td-center">{{ a.problem_inputs | length }}</td>
+          <td class="td-center"><strong>{{ a.score }}%</strong></td>
+          <td class="td-center">
+            <span class="score-pill" style="background:{{ a.grade_color }};">{{ a.grade_zh }}</span>
+          </td>
+          <td style="color:#7f8c8d;font-size:.8rem;white-space:nowrap;">{{ a.created_at }}</td>
+          <td>
+            <a href="{{ url_for('trial_result', id=a.id) }}" class="btn btn-outline btn-sm">查看报告</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:3rem;">
+  <div style="font-size:3rem;margin-bottom:1rem;">📭</div>
+  <p style="color:#7f8c8d;margin-bottom:1.5rem;">本次会话暂无分析记录</p>
+  <a href="{{ url_for('trial_new') }}" class="btn btn-primary">开始第一次分析</a>
+</div>
+{% endif %}
+
+<div style="margin-top:1rem;padding:.75rem 1rem;background:#fff8e1;border-radius:8px;border:1px solid #f39c12;font-size:.82rem;color:#856404;">
+  ⚠ 注意：历史记录仅保存在当前会话内存中，重启服务后将清空。如需持久化，请将报告打印或另存。
+</div>
+{% endblock %}
